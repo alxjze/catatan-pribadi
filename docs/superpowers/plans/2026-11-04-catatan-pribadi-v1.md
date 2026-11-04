@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Membangun aplikasi catatan Markdown untuk desktop dan mobile (Tauri 2) yang menyinkronkan catatan antar perangkat lewat Git ke repo GitHub privat.
+**Goal:** Membangun aplikasi catatan Markdown untuk macOS dan iOS (Tauri 2) yang menyinkronkan catatan antar perangkat lewat Git ke repo GitHub privat.
 
 **Architecture:** Empat unit dengan batas yang jelas: `storage/` (NoteStore di atas adapter FS), `search/` (MiniSearch), `sync/` (isomorphic-git + `mergeTrees` murni), dan `ui/` (React + Zustand). Semua logika berjalan di Node dengan `memfs` dan server Git HTTP lokal untuk test. Hanya adapter `platform/` yang menyentuh plugin Tauri.
 
@@ -12,7 +12,8 @@
 
 ## Global Constraints
 
-- Node **22 LTS** (mesin saat ini masih Node 18; upgrade dulu, lihat Task 1). Rust stable untuk Tauri.
+- Target platform: **macOS dan iOS saja**. Android dan Windows di luar cakupan v1; jangan menambah konfigurasi atau kode khusus untuk keduanya.
+- Node **22 LTS** (mesin saat ini masih Node 18; upgrade dulu, lihat Task 1). Rust stable untuk Tauri. Xcode penuh (bukan hanya Command Line Tools).
 - Bundle identifier: `com.alxjze.catatanpribadi`. productName: `Catatan Pribadi`.
 - Satu catatan = satu file `.md`. Folder = notebook. Root folder catatan = working tree Git (`<appDataDir>/notes`).
 - Frontmatter: `title`, `tags`, `created`, `updated` (ISO 8601 UTC, contoh `2026-11-04T10:00:00Z`).
@@ -32,7 +33,7 @@
 ## Review Focus
 
 1. **Dua perangkat membuat catatan baru dengan nama file sama** (tidak ada di base, isi berbeda). Harus jadi konflik dengan dua salinan, bukan saling timpa. Test: `mergeTrees` "add/add berbeda" (Task 5).
-2. **Judul yang menghasilkan slug kosong atau ilegal** (`"📌"`, `"???"`, `"Rapat: 5/11"`, `"CON"`). Harus menghasilkan nama file valid di Windows/Android, tanpa membuat subfolder. Test: `slugify` (Task 2).
+2. **Judul yang menghasilkan slug kosong atau ilegal** (`"📌"`, `"???"`, `"Rapat: 5/11"`, `"CON"`). Harus menghasilkan nama file valid di macOS/iOS yang tetap aman jika repo data dibuka di Windows (misalnya lewat Obsidian), tanpa membuat subfolder. Test: `slugify` (Task 2).
 3. **Menyambungkan repo remote yang sudah berisi catatan setelah memakai "Pakai tanpa sync"** (riwayat tidak berhubungan). Harus digabung dengan base kosong, dan tidak ada catatan yang hilang. Test: integration "unrelated histories" (Task 7).
 4. **Pengguna sedang mengetik saat sync menerapkan perubahan remote ke catatan yang sama.** Ketikan tidak boleh menimpa perubahan remote secara diam-diam. Test: app store "edit selama sync" (Task 9).
 5. **`#` yang bukan tag**: heading `# Judul`, URL `https://x.com/#bagian`, `` `#x` ``, blok kode, dan file dengan line ending CRLF dari Windows/Obsidian. Test: `extractTags`/`parseNote` (Task 2).
@@ -89,7 +90,7 @@ Test unit diletakkan di samping filenya (`*.test.ts(x)`).
 - Produces: script npm `dev`, `tauri`, `lint`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`); environment Vitest `jsdom` untuk `src/ui/**`, `node` untuk yang lain.
 
 - [ ] **Step 1: Pasang prasyarat**
-  Node 22 LTS (misalnya `nvm install 22 && nvm use 22`), Rust stable (`rustup`), sesuai [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/). Cek: `node --version` → `v22.x`, `cargo --version` sukses.
+  Node 22 LTS (misalnya `nvm install 22 && nvm use 22`), Rust stable (`rustup`), dan Xcode penuh dari App Store (`sudo xcode-select -s /Applications/Xcode.app`), sesuai [prasyarat Tauri 2](https://v2.tauri.app/start/prerequisites/). Cek: `node --version` → `v22.x`, `cargo --version` sukses, `xcodebuild -version` sukses.
 - [ ] **Step 2: Scaffold** di folder sementara dengan `npm create tauri-app@latest` (template `react-ts`, manager `npm`, identifier `com.alxjze.catatanpribadi`, nama `Catatan Pribadi`), lalu salin ke root repo. Pertahankan `README.md`, `docs/`, dan gabungkan `.gitignore`.
 - [ ] **Step 3: Pasang dependensi**
   Runtime: `zustand isomorphic-git buffer minisearch markdown-it yaml @codemirror/state @codemirror/view @codemirror/lang-markdown @tauri-apps/plugin-fs @tauri-apps/plugin-http @tauri-apps/plugin-store @tauri-apps/plugin-os`.
@@ -102,17 +103,17 @@ Test unit diletakkan di samping filenya (`*.test.ts(x)`).
 
 ---
 
-### Task 1b: Smoke test mobile sejak awal (mitigasi risiko §10)
+### Task 1b: Smoke test iOS sejak awal (mitigasi risiko §10)
 
 **Files:**
-- Create: `src-tauri/gen/android/**`, `src-tauri/gen/apple/**` (hasil generate; ikuti `.gitignore` bawaan Tauri)
-- Modify: `README.md` (cara menjalankan di Android/iOS)
+- Create: `src-tauri/gen/apple/**` (hasil generate; ikuti `.gitignore` bawaan Tauri)
+- Modify: `README.md` (cara menjalankan di simulator dan iPhone)
 
-- [ ] **Step 1:** Pasang Android Studio (SDK, NDK, `ANDROID_HOME`, `NDK_HOME`) dan Xcode penuh (`sudo xcode-select -s /Applications/Xcode.app`), sesuai prasyarat mobile Tauri 2.
-- [ ] **Step 2:** `npm run tauri android init` lalu `npm run tauri android dev`. Expected: aplikasi scaffold terbuka di emulator.
-- [ ] **Step 3:** `npm run tauri ios init` lalu `npm run tauri ios dev`. Expected: aplikasi scaffold terbuka di simulator.
-- [ ] **Step 4:** Catat kendala yang ditemukan di `README.md`. Kalau salah satu platform tidak bisa jalan, **berhenti dan laporkan ke pemilik** sebelum lanjut, karena ini risiko utama pemilihan Tauri.
-- [ ] **Step 5: Commit** `chore: init target Android & iOS`.
+- [ ] **Step 1:** Pasang komponen iOS: `rustup target add aarch64-apple-ios aarch64-apple-ios-sim`, CocoaPods (`brew install cocoapods`), dan runtime simulator iOS di Xcode → Settings → Components.
+- [ ] **Step 2:** `npm run tauri ios init` lalu `npm run tauri ios dev`. Expected: aplikasi scaffold terbuka di simulator iPhone.
+- [ ] **Step 3 (jika ada iPhone fisik):** isi Team ID Apple Developer (akun gratis cukup untuk pemakaian pribadi) lalu jalankan di iPhone. Expected: aplikasi terbuka di iPhone.
+- [ ] **Step 4:** Catat kendala di `README.md`. Kalau iOS tidak bisa jalan, **berhenti dan laporkan ke pemilik** sebelum lanjut, karena ini risiko utama pemilihan Tauri.
+- [ ] **Step 5: Commit** `chore: init target iOS`.
 
 ---
 
@@ -578,18 +579,18 @@ Perilaku:
   export interface Settings { mode: 'unset' | 'local' | 'remote'; remoteUrl?: string; deviceName: string }
   export interface SettingsStore { get(): Promise<Settings>; set(patch: Partial<Settings>): Promise<void> }
   export function createSettingsStore(): SettingsStore;   // plugin-store, file "settings.json"
-  export function defaultDeviceName(hostname: string | null, platform: string): string; // slug, fallback = platform ("android", "ios", "macos", "windows")
+  export function defaultDeviceName(hostname: string | null, platform: string): string; // slug, fallback = platform ("macos", "ios")
   ```
-  Kunci token: `github-token`.
+  Kunci token: `github-token`, service Keychain: `com.alxjze.catatanpribadi`.
 
-  **Keputusan rahasia:** di macOS, Windows, dan iOS, perintah Rust memakai crate `keyring` (v3, fitur `apple-native` + `windows-native`). Crate tersebut tidak mendukung Android, jadi di Android perintah yang sama memakai `tauri-plugin-stronghold` dengan salt Argon2 di direktori data privat aplikasi. Perlindungannya lebih lemah daripada Android Keystore; dicatat di README sebagai batasan v1.
+  **Rahasia:** perintah Rust memakai crate `keyring` (v3, fitur `apple-native`), yang menyimpan ke Keychain di macOS maupun iOS. Satu implementasi untuk kedua platform.
 
 - [ ] **Step 1: Tulis test yang gagal** untuk `createTauriFs` dengan API plugin-fs palsu:
   - file tidak ada → `readFile`/`stat` melempar error dengan `code === 'ENOENT'` (isomorphic-git bergantung pada ini)
   - `readFile(p, 'utf8')` → string. Tanpa encoding → `Uint8Array`
   - `stat` mengembalikan `isFile/isDirectory/isSymbolicLink`, `mtimeMs`, `size`, dan `mode` (`0o100644` untuk file, `0o40000` untuk dir)
   - `readlink`/`symlink` melempar `code === 'ENOSYS'`
-  - `defaultDeviceName('Alex’s MacBook Pro', 'macos')` → `alexs-macbook-pro`. `(null, 'android')` → `android`
+  - `defaultDeviceName('Alex’s MacBook Pro', 'macos')` → `alexs-macbook-pro`. `(null, 'ios')` → `ios`
 - [ ] **Step 2:** Jalankan. Expected: FAIL.
 - [ ] **Step 3: Implementasi** adapter TS, perintah Rust `secret_get/secret_set/secret_delete`, registrasi plugin `fs`, `http` (izinkan `https://github.com/**`), `store`, `os`, dan izin di `capabilities/default.json` (scope fs `$APPDATA/notes/**`).
 - [ ] **Step 4:** `npm test` → PASS. `npm run tauri dev` → simpan dan baca token lewat konsol dev berhasil.
@@ -635,8 +636,8 @@ Perilaku:
 
 - [ ] **Step 1:** Buat repo data privat uji `alxjze/catatan-pribadi-data-test` (minta persetujuan pemilik dulu) dan fine-grained token yang dibuat **oleh pemilik sendiri**.
 - [ ] **Step 2: Smoke test desktop (macOS):** setup → sambungkan repo → buat folder, catatan, dan tag → cari → pindah folder → tombol Sync → cek file `.md` dan commit `sync: …` di GitHub.
-- [ ] **Step 3: Smoke test Android emulator dan iOS simulator:** setup dengan repo yang sama → catatan dari desktop muncul. Edit di HP → sync → muncul di desktop.
-- [ ] **Step 4: Skenario konflik nyata:** edit catatan yang sama di desktop dan HP saat offline (mode pesawat di emulator) → sync keduanya → muncul `(konflik-…)` dan banner konflik di perangkat kedua.
+- [ ] **Step 3: Smoke test iOS** (simulator, dan iPhone fisik jika ada): setup dengan repo yang sama → catatan dari Mac muncul. Edit di iOS → sync → muncul di Mac.
+- [ ] **Step 4: Skenario konflik nyata:** edit catatan yang sama di Mac dan iOS tanpa sync di antaranya (iPhone fisik dalam mode pesawat; atau di simulator, edit di kedua sisi sebelum menekan Sync) → sync keduanya → muncul `(konflik-…)` dan banner konflik di perangkat kedua.
 - [ ] **Step 5: Skenario error:** cabut token di GitHub → banner "Perbarui token". Matikan jaringan → `● belum tersinkron` dan aplikasi tetap bisa dipakai.
 - [ ] **Step 6:** `npm run lint && npm run typecheck && npm test` → semua lolos, dan CI hijau.
 - [ ] **Step 7: Commit** `docs: panduan penggunaan & batasan v1`.
@@ -662,4 +663,4 @@ Perilaku:
 | §6 error | 7, 9, 10, 13 |
 | §7 tampilan | 10, 11 |
 | §8 testing & CI | semua, 1 (CI), 14 (manual) |
-| §10 risiko mobile | 1b |
+| §10 risiko iOS | 1b |

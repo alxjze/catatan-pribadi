@@ -1,6 +1,6 @@
 # Catatan Pribadi
 
-Aplikasi catatan pribadi untuk HP (Android, iOS) dan laptop (macOS, Windows), dibuat dengan Tauri 2 + React.
+Aplikasi catatan pribadi untuk iPhone/iPad (iOS) dan Mac (macOS), dibuat dengan Tauri 2 + React.
 
 - Catatan disimpan sebagai file Markdown biasa (`.md`), dengan satu folder per notebook
 - Editor Markdown dengan preview, pencarian teks penuh, dan tag

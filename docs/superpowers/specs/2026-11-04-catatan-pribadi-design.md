@@ -1,19 +1,19 @@
 # Catatan Pribadi — Desain v1
 
 - **Tanggal:** 2026-11-04
-- **Status:** Menunggu review pemilik
+- **Status:** Disetujui pemilik. Revisi 2026-11-04: target dipersempit ke iOS & macOS.
 - **Repo kode:** `alxjze/catatan-pribadi` (privat)
 
 ## 1. Tujuan
 
-Aplikasi catatan pribadi yang dipasang di **HP (Android, iOS) dan laptop (macOS, Windows)**, dari **satu basis kode**. Catatan disimpan sebagai file Markdown biasa dan disinkronkan antar perangkat lewat **Git ke repo GitHub privat milik pengguna**, tanpa server sendiri.
+Aplikasi catatan pribadi yang dipasang di **iPhone/iPad (iOS) dan Mac (macOS)**, dari **satu basis kode**. Catatan disimpan sebagai file Markdown biasa dan disinkronkan antar perangkat lewat **Git ke repo GitHub privat milik pengguna**, tanpa server sendiri.
 
 ### Kriteria berhasil v1
 
 1. Pengguna bisa membuat, mengedit, menghapus, dan memindahkan catatan di dalam folder (notebook).
 2. Editor Markdown dengan preview.
 3. Pencarian teks penuh dan penyaringan berdasarkan tag mengembalikan hasil yang benar di semua catatan.
-4. Catatan yang dibuat di laptop muncul di HP (dan sebaliknya) setelah sync, termasuk saat keduanya mengedit sambil offline. Tidak ada catatan yang hilang saat konflik.
+4. Catatan yang dibuat di Mac muncul di iPhone (dan sebaliknya) setelah sync, termasuk saat keduanya mengedit sambil offline. Tidak ada catatan yang hilang saat konflik.
 5. Aplikasi bisa dipakai penuh saat offline.
 6. Catatan tetap berupa file `.md` standar yang bisa dibuka di Obsidian, VS Code, atau GitHub.
 
@@ -22,7 +22,7 @@ Aplikasi catatan pribadi yang dipasang di **HP (Android, iOS) dan laptop (macOS,
 | Topik | Keputusan |
 |---|---|
 | Jenis | Aplikasi mobile + desktop |
-| Platform | HP dan laptop, satu kode |
+| Platform | iOS dan macOS, satu kode |
 | Penyimpanan/sync | File Markdown, sync lewat Git |
 | Fitur v1 | Editor Markdown + preview, cari & tag, folder/notebook |
 | Teknologi | Tauri 2 + React/TypeScript |
@@ -36,7 +36,7 @@ Aplikasi catatan pribadi yang dipasang di **HP (Android, iOS) dan laptop (macOS,
 
 ## 2. Di luar cakupan v1
 
-Kunci PIN/biometrik, enkripsi end-to-end, gambar/lampiran, editor WYSIWYG, berbagi catatan, rilis ke App Store/Play Store, dan sync selain Git/GitHub.
+Android dan Windows, kunci PIN/biometrik, enkripsi end-to-end, gambar/lampiran, editor WYSIWYG, berbagi catatan, rilis ke App Store/Play Store, dan sync selain Git/GitHub.
 
 ## 3. Arsitektur
 
@@ -66,13 +66,13 @@ Kunci PIN/biometrik, enkripsi end-to-end, gambar/lampiran, editor WYSIWYG, berba
 
 ### 3.2 Teknologi
 
-- **Shell:** Tauri 2 (target desktop + Android + iOS)
+- **Shell:** Tauri 2 (target macOS + iOS)
 - **Frontend:** React, TypeScript, Vite, Zustand
 - **Editor:** CodeMirror 6 + `@codemirror/lang-markdown`
 - **Preview:** `markdown-it` (HTML disanitasi, tanpa HTML mentah dari catatan)
 - **Pencarian:** MiniSearch (di memori, dibangun saat start, diperbarui saat simpan)
 - **Git:** `isomorphic-git` dengan klien HTTP kustom di atas `tauri-plugin-http` (menghindari CORS di webview)
-- **Rahasia:** token GitHub disimpan di keychain OS lewat plugin Tauri (Stronghold/keyring), tidak dalam file biasa
+- **Rahasia:** token GitHub disimpan di Keychain Apple (macOS & iOS) lewat perintah Rust dengan crate `keyring`, tidak dalam file biasa
 - **Test:** Vitest, React Testing Library
 
 ## 4. Format data
@@ -102,7 +102,7 @@ Aturan:
 - Saat aplikasi dibuka
 - Tombol **Sync** manual
 - Otomatis 2 menit setelah edit terakhir (debounce)
-- Saat aplikasi masuk ke background (mobile)
+- Saat aplikasi masuk ke background (iOS) atau jendelanya disembunyikan (macOS)
 
 Hanya satu sync yang berjalan pada satu waktu. Pemicu yang datang saat sync sedang berjalan menjadwalkan satu sync lagi setelahnya.
 
@@ -153,8 +153,8 @@ Layar setup menawarkan dua pilihan:
 
 Satu set komponen dengan breakpoint:
 
-- **Laptop (≥ 768px):** 3 kolom. Kiri: folder dan tag. Tengah: daftar catatan dengan kolom cari di atas, urut dari `updated` terbaru. Kanan: editor dengan mode edit, preview, atau berdampingan.
-- **HP (< 768px):** navigasi bertumpuk, yaitu Folder → Daftar catatan → Editor. Tombol edit/preview di atas editor. Cari dan filter tag di layar daftar.
+- **Mac dan iPad (≥ 768px):** 3 kolom. Kiri: folder dan tag. Tengah: daftar catatan dengan kolom cari di atas, urut dari `updated` terbaru. Kanan: editor dengan mode edit, preview, atau berdampingan.
+- **iPhone (< 768px):** navigasi bertumpuk, yaitu Folder → Daftar catatan → Editor. Tombol edit/preview di atas editor. Cari dan filter tag di layar daftar.
 - Penyimpanan otomatis 1 detik setelah berhenti mengetik. Tidak ada tombol Simpan.
 - Indikator status sync selalu terlihat (header).
 
@@ -168,7 +168,7 @@ Satu set komponen dengan breakpoint:
 - **Integration sync:** dua working tree tiruan sync ke satu bare repo lokal (Node + `isomorphic-git`). Skenario: edit berbeda, edit sama (konflik), hapus vs edit, dan push ditolak lalu dicoba lagi.
 - **UI (React Testing Library):** buat catatan, edit, cari, filter tag, pindah folder.
 - **CI:** GitHub Actions menjalankan `lint`, `typecheck`, dan `test` di setiap push dan PR.
-- **Manual:** smoke test di desktop (macOS), emulator Android, dan simulator iOS sebelum v1 dianggap selesai.
+- **Manual:** smoke test di macOS dan simulator iOS (ditambah iPhone fisik jika tersedia) sebelum v1 dianggap selesai.
 
 ## 9. Struktur repo kode
 
@@ -190,6 +190,6 @@ catatan-pribadi/
 
 | Risiko | Mitigasi |
 |---|---|
-| Dukungan mobile Tauri 2 masih relatif baru | Smoke test Android/iOS dilakukan sejak awal (milestone pertama), bukan di akhir |
+| Dukungan iOS di Tauri 2 masih relatif baru | Smoke test iOS dilakukan sejak awal (milestone pertama), bukan di akhir |
 | Performa `isomorphic-git` untuk repo besar | Clone `depth: 1` dan `singleBranch`. Catatan teks tetap kecil, dan lampiran di luar cakupan v1. |
-| Akses folder di background mobile terbatas | Sync saat masuk background hanya upaya terbaik. Sync saat aplikasi dibuka adalah jaminan utamanya. |
+| iOS membatasi kerja aplikasi di background | Sync saat masuk background hanya upaya terbaik. Sync saat aplikasi dibuka adalah jaminan utamanya. |
